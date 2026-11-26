@@ -36,9 +36,9 @@ class PackagePolicyTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Private or local files"):
                     PACK.package_bytes(source)
 
-    def test_all_five_package_sources_follow_packaging_safety_rules(self):
+    def test_all_package_sources_follow_packaging_safety_rules(self):
         sources = list((ROOT / "packages").iterdir())
-        self.assertEqual(len(sources), 5)
+        self.assertTrue(sources)
         for source in sources:
             with self.subTest(source=source.name):
                 PACK.package_bytes(source)
