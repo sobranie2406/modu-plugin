@@ -75,8 +75,14 @@ def package_bytes(source: Path) -> tuple[str, bytes]:
                         or action.get("scope") != "selection"
                         or not {"script:run", "library:private", "library:private-policy"}.issubset(capabilities)):
                     raise ValueError("Import policy requires one scoped action and its capabilities")
+            reader_open = action.get("surface") == "readerOpen"
+            if reader_open:
+                gate = next((s for s in manifest.get("settings", []) if s.get("key") == action.get("enabledSetting")), {})
+                if (gate.get("type") != "toggle" or gate.get("defaultValue") is not False or gate.get("storage") != "device"
+                        or not {"script:run", "ui:reader-action"}.issubset(capabilities)):
+                    raise ValueError("Reader-open actions require an opt-in device toggle and reader capability")
             if "enabledSetting" in action:
-                if not book_import or not isinstance(action["enabledSetting"], str) or setting_types.get(action["enabledSetting"]) != "toggle":
+                if not (reader_open or book_import) or not isinstance(action["enabledSetting"], str) or setting_types.get(action["enabledSetting"]) != "toggle":
                     raise ValueError("Import policy requires a declared toggle")
             entry = action["entry"]
             limit = (512 if article else 128) * 1024

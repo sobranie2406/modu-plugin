@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "hostApi": 1,
   "id": "com.modu.kosync",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": {
     "zh-CN": "KOSync 阅读进度",
     "en": "KOSync reading progress"
@@ -96,6 +96,22 @@
       "formats": [
         "pdf"
       ]
+    },
+    {
+      "kind": "scriptAction",
+      "schema": 1,
+      "id": "auto-pull",
+      "name": {
+        "zh-CN": "开书时拉取新进度",
+        "en": "Pull newer progress on open"
+      },
+      "entry": "main.js",
+      "surface": "readerOpen",
+      "enabledSetting": "auto_pull_on_open",
+      "formats": [
+        "epub",
+        "pdf"
+      ]
     }
   ],
   "settings": [
@@ -127,6 +143,20 @@
       },
       "required": true,
       "transform": "md5"
+    },
+    {
+      "key": "auto_pull_on_open",
+      "type": "toggle",
+      "label": {
+        "zh-CN": "打开书籍时自动拉取进度",
+        "en": "Pull progress when opening a book"
+      },
+      "description": {
+        "zh-CN": "启用前请在插件权限中允许联网、读取和更改阅读位置。",
+        "en": "Allow network access and reading position access in plugin permissions."
+      },
+      "defaultValue": false,
+      "storage": "device"
     }
   ]
 }

@@ -68,7 +68,7 @@ test('only signed manifest routes and local credentials are configured', () => {
   assert.equal(password.defaultValue, undefined);
   assert.equal(manifest.settings.find(setting => setting.key === 'username').storage, 'device');
   assert.deepEqual(manifest.contributes.map(({surface, formats}) => [surface, formats]), [
-    ['library', undefined], ['reader', ['epub', 'pdf']], ['reader', ['pdf']],
+    ['library', undefined], ['reader', ['epub', 'pdf']], ['reader', ['pdf']], ['readerOpen', ['epub', 'pdf']],
   ]);
 });
 
@@ -201,4 +201,40 @@ test('new device identity stays stable for later uploads', async () => {
   assert.equal(ids.length, 2);
   assert.match(ids[0], /^[a-f0-9]{32}$/);
   assert.equal(ids[0], ids[1]);
+});
+
+const autoInput = {...actionInput('auto-pull'), settings: {auto_pull_on_open: true}};
+test('opening a book applies a newer remote position without a confirmation or upload', async () => {
+  for (const local of [pdf, epub]) {
+    const f = fixture({localPositions: [{...local, updatedAtMs: remote.timestamp * 1000 - 1000}]});
+    await run(autoInput, f.modu);
+    assert.deepEqual(f.applications, [{revision: 'one', ...(local === pdf ? {page: 15} : {percentage: 0.15})}]);
+    assert.deepEqual(f.dialogs, []);
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.requests[0].method, 'GET');
+  }
+});
+
+test('automatic pull ignores old, equal, undated, future and own-device records', async () => {
+  const local = {...pdf, updatedAtMs: remote.timestamp * 1000};
+  for (const change of [{}, {timestamp: remote.timestamp - 1}, {timestamp: null}, {timestamp: true},
+      {timestamp: Date.now()}, {timestamp: remote.timestamp + 1, device_id: deviceId}]) {
+    const f = fixture({localPositions: [local], remotePositions: [{...remote, ...change}]});
+    await run(autoInput, f.modu);
+    assert.deepEqual(f.applications, []);
+  }
+  const f = fixture({localPositions: [local]});
+  await run(actionInput('pull'), f.modu);
+  assert.equal(f.applications.length, 1);
+});
+
+test('disabled activation, private books and missing permissions perform no network request', async () => {
+  for (const [input, options] of [[actionInput('auto-pull'), {}],
+      [autoInput, {localPositions: [{...pdf, private: true}]}], [autoInput, {grants: []}]]) {
+    const f = fixture(options);
+    await run(input, f.modu);
+    assert.deepEqual(f.requests, []);
+    assert.deepEqual(f.dialogs, []);
+    assert.ok(f.calls.every(([kind]) => kind !== 'authorize'));
+  }
 });

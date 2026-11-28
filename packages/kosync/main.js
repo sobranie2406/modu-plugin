@@ -43,7 +43,8 @@ async function remotePosition(path, local) {
     throw new SyncError(localize('服务器页码超出了这份 PDF 的范围。', 'The remote page is outside this PDF.'));
   const device = typeof data.device === 'string'
     ? data.device.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 60) : '';
-  const timestamp = Number(data.timestamp);
+  const timestamp = typeof data.timestamp === 'string' && /^\d+$/.test(data.timestamp)
+    ? Number(data.timestamp) : data.timestamp;
   return {
     progress,
     fraction,
@@ -55,15 +56,20 @@ async function remotePosition(path, local) {
   };
 }
 
-async function getDeviceId() {
-  const key = 'device.json';
-  const {text} = await modu.storage.read({name: key});
+async function savedDeviceId() {
+  const {text} = await modu.storage.read({name: 'device.json'});
   let saved;
   try { saved = JSON.parse(text); } catch (_) {}
   if (saved && typeof saved.id === 'string' && /^[a-f0-9]{32}$/.test(saved.id)) return saved.id;
+  return null;
+}
+
+async function getDeviceId() {
+  const saved = await savedDeviceId();
+  if (saved) return saved;
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
     byte => byte.toString(16).padStart(2, '0')).join('');
-  await modu.storage.write({name: key, text: JSON.stringify({id})});
+  await modu.storage.write({name: 'device.json', text: JSON.stringify({id})});
   return id;
 }
 
@@ -75,14 +81,18 @@ const pageLabel = page => localize('第 ' + page + ' 页', 'Page ' + page);
 const localChanged = localize('本机位置已变更，请重新同步。', 'Your local position changed. Sync again.');
 
 const action = input.actionId;
-if (!['test-connection', 'pull', 'push'].includes(action)) throw new Error('Unknown KOSync action');
+const autoPull = action === 'auto-pull';
+if (autoPull && input.settings?.auto_pull_on_open !== true) return result('');
+if (!['auto-pull', 'test-connection', 'pull', 'push'].includes(action)) throw new Error('Unknown KOSync action');
 
 const required = ['net:http', 'net:request'];
-if (action !== 'test-connection') required.push('reading:position-read', 'ui:dialog');
-if (action === 'pull') required.push('reading:position-write');
+if (action !== 'test-connection') required.push('reading:position-read');
+if (action === 'pull' || action === 'push') required.push('ui:dialog');
+if (action === 'pull' || autoPull) required.push('reading:position-write');
 const {granted} = await modu.permissions.status();
 const missing = required.filter(capability => !granted.includes(capability));
 if (missing.length) {
+  if (autoPull) return result('');
   const allowed = await modu.permissions.request({
     capabilities: missing,
     reason: action === 'test-connection'
@@ -115,6 +125,15 @@ try {
 
   const path = '/syncs/progress/' + local.fingerprint;
   const remote = await remotePosition(path, local);
+  const target = remote && (local.format === 'pdf' ? {page: remote.page} : {percentage: remote.fraction});
+  if (autoPull) {
+    if (!remote?.timestamp || !Number.isSafeInteger(local.updatedAtMs) || local.updatedAtMs < 0 ||
+        remote.timestamp * 1000 <= local.updatedAtMs || remote.timestamp * 1000 > Date.now() ||
+        (local.format === 'pdf' ? remote.page === local.page : remote.fraction === local.percentage) ||
+        (remote.deviceId && remote.deviceId === await savedDeviceId())) return result('');
+    await modu.reading.applyPosition({revision: local.revision, ...target});
+    return result('');
+  }
   if (!remote && action === 'pull')
     return result(localize('服务器还没有这本书的进度。', 'The server has no reading position for this book.'));
   if (remote && local.format === 'pdf' && remote.page === local.page)
@@ -134,7 +153,6 @@ try {
     return result(localize('服务器进度刚刚变更，请重新同步。', 'The remote position changed. Sync again.'));
 
   if (action === 'pull') {
-    const target = local.format === 'pdf' ? {page: remote.page} : {percentage: remote.fraction};
     const applied = await modu.reading.applyPosition({revision: local.revision, ...target});
     return result(applied.applied ? localize('已跳转到同步位置。', 'Jumped to the synced position.') : localChanged);
   }

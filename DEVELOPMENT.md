@@ -26,6 +26,8 @@
 
 私密管理脚本可使用 `modu.privateLibrary.selectBooks({private: true/false})`，再对本次用户选择的 ID 调用 `setPrivate({bookIds, private, lockAfter})`。`open()`、`lock()` 保持兼容；`state()` 与 `updateOptions()` 提供已授权的本机状态和选项操作，PIN 与身份校验由宿主处理。
 
+开书动作使用 `surface: "readerOpen"`，声明 `ui:reader-action`，用 `enabledSetting` 引用默认关闭的本机开关。阅读器恢复位置后运行一次。可使用已授权的 GET 请求、进度读写、插件存储读取及权限查询。
+
 导入策略使用 `scriptAction` 的 `surface: "bookImport"`、`scope: "selection"`，声明 `library:private-policy`。输入为 `{book: {id, title, author, format}, settings, actionId}`，返回 `{private: true/false}`，不允许调用宿主接口。`enabledSetting` 引用同包 toggle，关闭时跳过脚本；规则在插件中处理，保存和同步隔离由宿主执行。
 
 本机设置声明 `storage: "device"` 并申请 `settings:device`。私密选项可用 toggle 绑定 `privateLibrary.privateOnly`、`privateLibrary.autoImport` 或 `privateLibrary.lockAfterHide`，另需 `library:private-control` 与 `library:private`。绑定沿用已有本机值，设置不进入同步或外发备份。
