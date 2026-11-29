@@ -9,6 +9,10 @@ const percentage = value => {
   return typeof number === 'number' && number >= 0 && number <= 1 ? number : null;
 };
 const percentLabel = value => (value * 100).toFixed(1) + '%';
+const epubPermission = 'reading:epub-position';
+const isXPointer = value => typeof value === 'string' &&
+  /^\/(?:html(?:\[1\])?\/)?body(?:\[1\])?\/DocFragment(?:\[[1-9]\d*\])?(?=\/|\.|$)/.test(value) &&
+  value.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(value);
 
 class SyncError extends Error {}
 
@@ -54,6 +58,18 @@ async function remotePosition(path, local) {
     timestamp: Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= 253402300799
       ? timestamp : null,
   };
+}
+
+async function pullPosition(remote, local, precise) {
+  if (local.format === 'pdf') return {page: remote.page};
+  if (precise && isXPointer(remote.progress)) {
+    const position = await modu.reading.epubPosition({
+      revision: local.revision, xpointer: remote.progress,
+    });
+    if (typeof position?.cfi === 'string' && /^epubcfi\(.+\)$/.test(position.cfi))
+      return {cfi: position.cfi};
+  }
+  return {percentage: remote.fraction};
 }
 
 async function savedDeviceId() {
@@ -114,8 +130,6 @@ try {
   const local = await modu.reading.position();
   if (local.private === true) return result(localize('私密书籍仅保存在本机。', 'Private books stay on this device.'));
   if (!['pdf', 'epub'].includes(local.format)) return result(localize('请打开 PDF 或 EPUB。', 'Open a PDF or EPUB.'));
-  if (action === 'push' && local.format !== 'pdf')
-    return result(localize('EPUB 支持拉取进度。', 'EPUB supports pulling progress.'));
   if (!/^[a-f0-9]{32}$/.test(local.fingerprint) || typeof local.revision !== 'string' ||
       percentage(local.percentage) === null)
     return result(localize('当前书籍的阅读位置无法同步。', 'This reading position cannot be synced.'));
@@ -123,28 +137,55 @@ try {
       !Number.isSafeInteger(local.pageCount) || local.page > local.pageCount))
     return result(localize('当前 PDF 页码无法同步。', 'This PDF page cannot be synced.'));
 
+  const epub = local.format === 'epub';
+  let precise = epub && granted.includes(epubPermission);
+  if (epub && !precise && !autoPull) {
+    const allowed = await modu.permissions.request({
+      capabilities: [epubPermission],
+      reason: localize('与 KOReader 同步 EPUB 的准确位置。', 'Sync exact EPUB positions with KOReader.'),
+    });
+    precise = allowed.granted.includes(epubPermission);
+  }
+  let upload;
+  if (action === 'push') {
+    if (epub) {
+      if (!precise)
+        return result(localize('上传 EPUB 进度需要精确定位权限。', 'Allow exact EPUB positions to upload progress.'));
+      upload = (await modu.reading.epubPosition({revision: local.revision}))?.xpointer;
+      if (!isXPointer(upload))
+        return result(localize('当前 EPUB 位置无法精确同步。', 'This EPUB position cannot be synced exactly.'));
+    } else {
+      upload = String(local.page);
+    }
+  }
+
   const path = '/syncs/progress/' + local.fingerprint;
   const remote = await remotePosition(path, local);
-  const target = remote && (local.format === 'pdf' ? {page: remote.page} : {percentage: remote.fraction});
   if (autoPull) {
     if (!remote?.timestamp || !Number.isSafeInteger(local.updatedAtMs) || local.updatedAtMs < 0 ||
         remote.timestamp * 1000 <= local.updatedAtMs || remote.timestamp * 1000 > Date.now() ||
-        (local.format === 'pdf' ? remote.page === local.page : remote.fraction === local.percentage) ||
         (remote.deviceId && remote.deviceId === await savedDeviceId())) return result('');
+    const target = await pullPosition(remote, local, precise);
+    const unchanged = epub
+      ? (target.cfi ? target.cfi === local.position : target.percentage === local.percentage)
+      : target.page === local.page;
+    if (unchanged) return result('');
     await modu.reading.applyPosition({revision: local.revision, ...target});
     return result('');
   }
   if (!remote && action === 'pull')
     return result(localize('服务器还没有这本书的进度。', 'The server has no reading position for this book.'));
-  if (remote && local.format === 'pdf' && remote.page === local.page)
-    return result(localize('本机和服务器页码一致。', 'Both devices are on the same page.'));
+  if (remote && (!epub && remote.page === local.page || action === 'push' && remote.progress === upload))
+    return result(localize('本机和服务器位置一致。', 'Both devices are at the same position.'));
 
+  const target = action === 'pull' ? await pullPosition(remote, local, precise) : null;
   const here = local.format === 'pdf' ? pageLabel(local.page) : percentLabel(local.percentage);
   const there = remote ? remoteLabel(remote, local.format) : localize('暂无进度', 'No position yet');
   const compare = localize('本机', 'This device') + ' · ' + here + '\n' + localize('服务器', 'Server') + ' · ' + there;
   const description = action === 'push' ? localize('上传本机进度？', 'Upload your current position?')
-    : local.format === 'epub' ? localize('按远端百分比跳转？位置可能略有偏差。', 'Jump to the approximate remote position?')
-      : localize('跳到服务器记录的页码？', 'Go to the remote page?');
+    : target.cfi ? localize('跳到服务器记录的原文位置？', 'Go to the exact remote location?')
+      : epub ? localize('按远端百分比跳转？位置可能略有偏差。', 'Jump to the approximate remote position?')
+        : localize('跳到服务器记录的页码？', 'Go to the remote page?');
   const {confirmed} = await modu.ui.confirm({title, message: compare + '\n\n' + description});
   if (!confirmed) return result('');
 
@@ -159,12 +200,12 @@ try {
 
   const current = await modu.reading.position();
   if (current.private === true || current.fingerprint !== local.fingerprint || current.revision !== local.revision ||
-      current.page !== local.page)
+      (epub ? current.position !== local.position : current.page !== local.page))
     return result(localChanged);
   await request('PUT', '/syncs/progress', {
     document: local.fingerprint,
-    progress: String(local.page),
-    percentage: local.page / local.pageCount,
+    progress: upload,
+    percentage: epub ? percentage(local.percentage) : local.page / local.pageCount,
     device: 'Modu',
     device_id: deviceId,
   });

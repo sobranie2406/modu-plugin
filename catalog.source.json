@@ -220,6 +220,94 @@
           "complete deterministic package file inventory and SHA-256 verification; all seven published artifacts unchanged"
         ]
       }
+    },
+    {
+      "id": "com.modu.kosync",
+      "version": "1.2.0",
+      "name": {
+        "zh-CN": "KOSync 阅读进度",
+        "en": "KOSync reading progress"
+      },
+      "description": {
+        "zh-CN": "在默读和 KOReader 之间同步 EPUB 和 PDF 的阅读进度。",
+        "en": "Sync EPUB and PDF reading progress between Modu and KOReader."
+      },
+      "minAppVersion": "1.3.13",
+      "hostApi": 1,
+      "capabilities": [
+        "script:run",
+        "ui:reader-action",
+        "reading:position-read",
+        "reading:position-write",
+        "reading:epub-position",
+        "settings:device",
+        "storage:plugin",
+        "ui:dialog",
+        "net:http",
+        "net:request"
+      ],
+      "status": "reviewed",
+      "sourcePath": "packages/kosync",
+      "package": {
+        "path": "dist/com.modu.kosync-1.2.0.moduplugin",
+        "sha256": "7590537f36bb6b3888cf213ac7ef007d6b980e0bdd9628d516e1e328a91273d2"
+      },
+      "files": {
+        "LICENSE": "776fdcb645b929da3ec5184f16f9ef1d50ac2094394a1958cb7fd4d1d9a609a1",
+        "README.md": "9352200b8d0ea3b53788082b0b3a6059c2b94e2b5a8f849e33b9222c4b9e9615",
+        "main.js": "45cd1d49437f75b42c7f00f3cc3901286dcee9983a8eba96cba3d15491c9ebc9",
+        "manifest.json": "0a1b04f1b6ac0f1ac164070d154f823daea29d5d309bce923269a94c788f41b2"
+      },
+      "review": {
+        "kind": "agent-technical",
+        "reviewer": "Codex",
+        "reviewedAt": "2026-11-29T03:07:24.731083Z",
+        "checks": [
+          "EPUB CFI and XPointer round trips using actual XHTML, including Unicode and cross-section navigation",
+          "PDF compatibility, manual and opt-in open pull, stale position and privacy regressions"
+        ]
+      }
+    },
+    {
+      "id": "com.modu.moonplus-webdav",
+      "version": "1.0.0",
+      "name": {
+        "zh-CN": "月读 WebDAV 导入",
+        "en": "Moon+ WebDAV import"
+      },
+      "description": {
+        "zh-CN": "从月读的 WebDAV 书库导入书籍、进度和阅读时长。",
+        "en": "Import books, progress, and reading time from a Moon+ WebDAV library."
+      },
+      "minAppVersion": "1.3.13",
+      "hostApi": 1,
+      "capabilities": [
+        "script:run",
+        "library:moonplus-import",
+        "ui:dialog",
+        "settings:device"
+      ],
+      "status": "reviewed",
+      "sourcePath": "packages/moonplus-webdav",
+      "package": {
+        "path": "dist/com.modu.moonplus-webdav-1.0.0.moduplugin",
+        "sha256": "6d6b20965209f9de73ed8f1583ed831a18425112b1f72ab64924b60345284cbc"
+      },
+      "files": {
+        "LICENSE": "776fdcb645b929da3ec5184f16f9ef1d50ac2094394a1958cb7fd4d1d9a609a1",
+        "README.md": "e6dd8adb6a55da0500ed5b8fcb8d56150d8997da3a246b4e3da269f65cbe3793",
+        "main.js": "c28553d43331b37854c2dd3ba79ad8ea78bb52512004fbdcfe0f34ba947bb6b8",
+        "manifest.json": "fdc972552a30b80fdcf59d2217fb3cec8f0f4915e0004cdc1ff39ee48d46b478"
+      },
+      "review": {
+        "kind": "agent-technical",
+        "reviewer": "Codex",
+        "reviewedAt": "2026-11-29T03:07:24.732027Z",
+        "checks": [
+          "Native GET and PROPFIND loopback, credential scoping, path containment and response quotas",
+          "Signed manifest, one selected local import, progress and statistics normalization, no remote write route"
+        ]
+      }
     }
   ]
 }

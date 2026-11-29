@@ -19,7 +19,7 @@ class PackageTest(unittest.TestCase):
     def test_repeatable_packages_include_license_and_entries(self):
         sources = sorted((ROOT / "packages").iterdir())
         self.assertEqual({path.name for path in sources}, {
-            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper", "kosync"
+            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper", "kosync", "moonplus-webdav"
         })
         for source in sources:
             first = PACK.package_bytes(source)
@@ -40,13 +40,14 @@ class PackageTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 PACK.package_bytes(source)
 
-    def test_catalog_covers_five_reviewed_packages_and_preserves_existing_bytes(self):
+    def test_catalog_covers_reviewed_packages_and_preserves_existing_bytes(self):
         packages = dict(PACK.reviewed_packages(ROOT))
-        self.assertEqual(len(packages), 5)
+        self.assertEqual(len(packages), 7)
         self.assertEqual(set(packages), {
             "com.modu.private-books-1.2.0.moduplugin", "com.modu.text-tools-1.0.1.moduplugin",
             "com.modu.dictionary-transform-1.0.1.moduplugin", "com.modu.web-clipper-1.1.1.moduplugin",
             "com.example.prompt-pack-1.1.1.moduplugin",
+            "com.modu.kosync-1.2.0.moduplugin", "com.modu.moonplus-webdav-1.0.0.moduplugin",
         })
         for name, data in packages.items():
             self.assertEqual(data, (ROOT / "dist" / name).read_bytes())
@@ -170,7 +171,7 @@ class PackageTest(unittest.TestCase):
             catalog = json.loads((ROOT / "catalog.source.json").read_text())
             catalog["plugins"][0]["status"] = "submitted"
             (root / "catalog.source.json").write_text(json.dumps(catalog))
-            self.assertEqual(len(PACK.reviewed_packages(root)), 4)
+            self.assertEqual(len(PACK.reviewed_packages(root)), len(catalog["plugins"]) - 1)
             (root / "packages" / "text-tools" / "main.js").write_text("return {text: 'changed'};")
             with self.assertRaises(ValueError):
                 PACK.reviewed_packages(root)

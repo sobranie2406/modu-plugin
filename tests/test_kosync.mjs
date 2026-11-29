@@ -12,12 +12,16 @@ const actionInput = (actionId, locale = 'zh-CN') => ({actionId, locale, settings
 const fingerprint = '1'.repeat(32);
 const deviceId = '2'.repeat(32);
 const pdf = {format: 'pdf', fingerprint, page: 24, pageCount: 100, percentage: 0.24, revision: 'one'};
-const epub = {format: 'epub', fingerprint, position: 'epubcfi(/6/2!/4/4:0)', percentage: 0.2, revision: 'one'};
+const epub = {format: 'epub', fingerprint, position: 'epubcfi(/6/2!/4/4/1:0)', percentage: 0.2, revision: 'one'};
 const remote = {document: fingerprint, progress: '15', percentage: 0.15, device: 'Kobo', timestamp: 1711111111};
+const xpointer = '/html/body/DocFragment[4]/body/p[3]/text().23';
+const syncedCfi = 'epubcfi(/6/8!/4/6/1:23)';
+const epubRemote = {...remote, percentage: '0.57', progress: xpointer};
 
 function fixture({localPositions = [pdf], remotePositions = [remote], confirmed = true,
-    grants = manifest.capabilities, authorizeGrants = grants, auth = {authorized: 'OK'}, status = 200} = {}) {
-  const calls = [], requests = [], dialogs = [], applications = [];
+    grants = manifest.capabilities, authorizeGrants = grants, auth = {authorized: 'OK'}, status = 200,
+    epubPosition = async () => ({})} = {}) {
+  const calls = [], requests = [], dialogs = [], applications = [], locators = [];
   let remoteIndex = 0, localIndex = 0;
   const storage = new Map([['device.json', JSON.stringify({id: deviceId})]]);
   const modu = {
@@ -41,6 +45,7 @@ function fixture({localPositions = [pdf], remotePositions = [remote], confirmed 
         return localPositions[Math.min(localIndex++, localPositions.length - 1)];
       },
       applyPosition: async args => { applications.push(args); return {applied: true}; },
+      epubPosition: async args => { locators.push(args); return epubPosition(args); },
     },
     ui: {confirm: async args => { dialogs.push(args); return {confirmed}; }},
     storage: {
@@ -48,7 +53,7 @@ function fixture({localPositions = [pdf], remotePositions = [remote], confirmed 
       write: async ({name, text}) => { storage.set(name, text); },
     },
   };
-  return {modu, calls, requests, dialogs, applications, storage};
+  return {modu, calls, requests, dialogs, applications, locators, storage};
 }
 
 test('only signed manifest routes and local credentials are configured', () => {
@@ -66,9 +71,10 @@ test('only signed manifest routes and local credentials are configured', () => {
   assert.equal(password.type, 'secret');
   assert.equal(password.transform, 'md5');
   assert.equal(password.defaultValue, undefined);
+  assert.ok(manifest.capabilities.includes('reading:epub-position'));
   assert.equal(manifest.settings.find(setting => setting.key === 'username').storage, 'device');
   assert.deepEqual(manifest.contributes.map(({surface, formats}) => [surface, formats]), [
-    ['library', undefined], ['reader', ['epub', 'pdf']], ['reader', ['pdf']], ['readerOpen', ['epub', 'pdf']],
+    ['library', undefined], ['reader', ['epub', 'pdf']], ['reader', ['epub', 'pdf']], ['readerOpen', ['epub', 'pdf']],
   ]);
 });
 
@@ -148,9 +154,16 @@ test('cancelled confirmations, malformed data and an unchanged position do not w
   }
 });
 
-test('EPUB pull labels the position as approximate and never pushes a locator', async () => {
-  const options = {localPositions: [epub],
-    remotePositions: [{...remote, percentage: '0.57', progress: '/body/DocFragment[4]/body/p[3].0'}]};
+test('EPUB pull applies the exact text location and labels the jump accordingly', async () => {
+  const f = fixture({localPositions: [epub], remotePositions: [epubRemote], epubPosition: async () => ({cfi: syncedCfi})});
+  assert.match((await run(actionInput('pull'), f.modu)).text, /已跳转/);
+  assert.match(f.dialogs[0].message, /57\.0%.*原文位置/s);
+  assert.deepEqual(f.locators, [{revision: 'one', xpointer}]);
+  assert.deepEqual(f.applications, [{revision: 'one', cfi: syncedCfi}]);
+});
+
+test('EPUB pull falls back when the locator cannot be resolved or permission is unavailable', async () => {
+  const options = {localPositions: [epub], remotePositions: [epubRemote]};
   const f = fixture(options);
   await run(actionInput('pull'), f.modu);
   assert.match(f.dialogs[0].message, /57\.0%/);
@@ -159,9 +172,36 @@ test('EPUB pull labels the position as approximate and never pushes a locator', 
   const refused = fixture({...options, confirmed: false});
   await run(actionInput('pull'), refused.modu);
   assert.deepEqual(refused.applications, []);
-  const push = fixture(options);
-  await run(actionInput('push'), push.modu);
-  assert.deepEqual(push.requests, []);
+  const denied = fixture({...options, grants: manifest.capabilities.filter(cap => cap !== 'reading:epub-position')});
+  await run(actionInput('pull'), denied.modu);
+  assert.deepEqual(denied.locators, []);
+  assert.deepEqual(denied.applications, [{revision: 'one', percentage: 0.57}]);
+});
+
+test('EPUB push only uploads an exact XPointer and honors the current revision', async () => {
+  const localPointer = '/body[1]/DocFragment[1]/body[1]/p[2]/text()[1].0';
+  const options = {localPositions: [epub], remotePositions: [epubRemote],
+    epubPosition: async () => ({xpointer: localPointer})};
+  const f = fixture(options);
+  assert.match((await run(actionInput('push'), f.modu)).text, /已上传/);
+  assert.deepEqual(f.locators, [{revision: 'one'}]);
+  assert.deepEqual(f.requests.map(req => req.method), ['GET', 'GET', 'PUT']);
+  assert.deepEqual(f.requests.at(-1).body, {
+    document: fingerprint, progress: localPointer, percentage: 0.2, device: 'Modu', device_id: deviceId,
+  });
+
+  for (const change of [
+    {epubPosition: async () => ({})},
+    {epubPosition: async () => ({xpointer: 'epubcfi(/6/2!/4/4:0)'})},
+    {grants: manifest.capabilities.filter(cap => cap !== 'reading:epub-position')},
+    {localPositions: [epub, {...epub, revision: 'two'}]},
+    {remotePositions: [epubRemote, {...epubRemote, progress: '/body/DocFragment[5]/body/p'}]},
+    {remotePositions: [{...epubRemote, progress: localPointer}]},
+  ]) {
+    const blocked = fixture({...options, ...change});
+    await run(actionInput('push'), blocked.modu);
+    assert.equal(blocked.requests.some(req => req.method === 'PUT'), false);
+  }
 });
 
 test('a denied permission never reads a book or connects', async () => {
@@ -213,6 +253,25 @@ test('opening a book applies a newer remote position without a confirmation or u
     assert.equal(f.requests.length, 1);
     assert.equal(f.requests[0].method, 'GET');
   }
+});
+
+test('automatic EPUB pull honors exact locations even at an unchanged percentage', async () => {
+  const f = fixture({localPositions: [{...epub, updatedAtMs: 0}],
+    remotePositions: [{...epubRemote, percentage: epub.percentage}],
+    epubPosition: async () => ({cfi: syncedCfi})});
+  await run(autoInput, f.modu);
+  assert.deepEqual(f.locators, [{revision: 'one', xpointer}]);
+  assert.deepEqual(f.applications, [{revision: 'one', cfi: syncedCfi}]);
+  assert.deepEqual(f.requests.map(req => req.method), ['GET']);
+  assert.deepEqual(f.dialogs, []);
+});
+
+test('an invalidated EPUB position never falls back to a late percentage jump', async () => {
+  const f = fixture({localPositions: [{...epub, updatedAtMs: 0}], remotePositions: [epubRemote],
+    epubPosition: async () => { throw Object.assign(new Error(), {moduCode: 'stale'}); }});
+  await run(autoInput, f.modu);
+  assert.deepEqual(f.locators, [{revision: 'one', xpointer}]);
+  assert.deepEqual(f.applications, []);
 });
 
 test('automatic pull ignores old, equal, undated, future and own-device records', async () => {

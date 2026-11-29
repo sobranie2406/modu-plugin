@@ -22,6 +22,8 @@
 | 查词预处理 | 原词未命中时尝试英语词形、法语前缀和正则规则 | 脚本执行、查词变体 | 1.3.10+ |
 | 网页稍后阅读 | 识别网页正文和元数据，导出 Markdown 或加入书架 | 脚本执行、指定网页采集、离线正文提取 | 1.3.10+ |
 | 示例提示词包 | 两个可配置提示词模板与一个划词动作 | AI 提示词、划词动作 | 1.3.10+ |
+| KOSync 阅读进度 | 与 KOReader 同步 EPUB、PDF 进度 | 受限联网、当前书籍位置、本机设置 | 1.3.13+ |
+| 月读 WebDAV 导入 | 导入月读里的书籍、进度和阅读时长 | 月读 WebDAV 只读导入、确认弹窗、本机设置 | 1.3.13+ |
 
 插件不随默读安装。在「设置 → 插件」打开「启用插件」，再下载安装，或导入下载好的 `.moduplugin`。
 插件页面会自动加载已审核目录，提供下载安装、权限预览和确认。
@@ -43,6 +45,8 @@
 - [查词预处理 1.0.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.dictionary-transform-1.0.1.moduplugin)
 - [网页稍后阅读 1.1.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.web-clipper-1.1.1.moduplugin)
 - [示例提示词包 1.1.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.example.prompt-pack-1.1.1.moduplugin)
+- [KOSync 阅读进度 1.2.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.kosync-1.2.0.moduplugin)
+- [月读 WebDAV 导入 1.0.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.moonplus-webdav-1.0.0.moduplugin)
 - [SHA-256 校验](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/SHA256SUMS)
 
 GitHub 访问不畅时，可从 [Gitee 文件目录](https://gitee.com/sobranie2406/modu-plugin/tree/main/dist) 下载同名插件包；[签名清单镜像](https://gitee.com/sobranie2406/modu-plugin/raw/main/catalog.json) 与 GitHub 保持一致。
@@ -53,6 +57,9 @@ GitHub 访问不畅时，可从 [Gitee 文件目录](https://gitee.com/sobranie2
 - **示例提示词包**：启用摘要、追问与划词解释，在插件设置中调整语气、字数和原文引用，运行时使用当前设置。
 - **查词预处理**：启用后自动参与查词，保留原词命中的结果；在插件设置中调整英语、法语和自定义正则规则。参见[规则示例](packages/dictionary-transform/README.md)。感谢 [@zhuhui-in](https://github.com/zhuhui-in) 提出的 [#83](https://github.com/sobranie2406/modureader/issues/83)。
 - **网页稍后阅读**：打开插件详情中的同名动作，输入网址，获取正文后预览，再导出 Markdown 或加入书架。插件设置可选择保留作者、日期和图片链接；正文算法随插件独立更新，需要宿主支持 `article:extract`。
+
+- **KOSync 阅读进度**：在插件详情设置账号，阅读菜单提供手动拉取和上传。开书自动拉取可在插件详情开启。详见[KOSync 用法](packages/kosync/README.md)。
+- **月读 WebDAV 导入**：在插件详情填写目录并选择书籍，确认后导入。详见[月读导入用法](packages/moonplus-webdav/README.md)。
 
 ## 打包
 

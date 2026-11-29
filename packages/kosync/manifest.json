@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "hostApi": 1,
   "id": "com.modu.kosync",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": {
     "zh-CN": "KOSync 阅读进度",
     "en": "KOSync reading progress"
   },
   "description": {
-    "zh-CN": "在默读和 KOReader 之间手动同步阅读进度。",
-    "en": "Manually sync reading progress between Modu and KOReader."
+    "zh-CN": "在默读和 KOReader 之间同步 EPUB 和 PDF 的阅读进度。",
+    "en": "Sync EPUB and PDF reading progress between Modu and KOReader."
   },
   "author": {
     "name": "Modu"
@@ -21,6 +21,7 @@
     "ui:reader-action",
     "reading:position-read",
     "reading:position-write",
+    "reading:epub-position",
     "settings:device",
     "storage:plugin",
     "ui:dialog",
@@ -94,6 +95,7 @@
       "entry": "main.js",
       "surface": "reader",
       "formats": [
+        "epub",
         "pdf"
       ]
     },
@@ -152,8 +154,8 @@
         "en": "Pull progress when opening a book"
       },
       "description": {
-        "zh-CN": "启用前请在插件权限中允许联网、读取和更改阅读位置。",
-        "en": "Allow network access and reading position access in plugin permissions."
+        "zh-CN": "在插件权限中允许联网及读写阅读位置。EPUB 精确定位需要单独授权。",
+        "en": "Allow network and reading position access. Exact EPUB positions need separate permission."
       },
       "defaultValue": false,
       "storage": "device"

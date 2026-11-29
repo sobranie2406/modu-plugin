@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "hostApi": 1,
+  "id": "com.modu.moonplus-webdav",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "月读 WebDAV 导入",
+    "en": "Moon+ WebDAV import"
+  },
+  "description": {
+    "zh-CN": "从月读的 WebDAV 书库导入书籍、进度和阅读时长。",
+    "en": "Import books, progress, and reading time from a Moon+ WebDAV library."
+  },
+  "author": {
+    "name": "Modu"
+  },
+  "license": "MIT",
+  "minAppVersion": "1.3.13",
+  "capabilities": [
+    "script:run",
+    "library:moonplus-import",
+    "ui:dialog",
+    "settings:device"
+  ],
+  "contributes": [
+    {
+      "kind": "scriptAction",
+      "schema": 1,
+      "id": "import-book",
+      "name": {
+        "zh-CN": "从月读导入书籍",
+        "en": "Import a book from Moon+"
+      },
+      "entry": "main.js",
+      "surface": "library"
+    }
+  ],
+  "settings": [
+    {
+      "key": "server_url",
+      "type": "text",
+      "label": {
+        "zh-CN": "WebDAV 书库目录",
+        "en": "WebDAV library directory"
+      },
+      "description": {
+        "zh-CN": "填写包含 .Moon+ 文件夹的 WebDAV 地址。",
+        "en": "Enter the WebDAV URL of the folder containing .Moon+."
+      },
+      "storage": "device"
+    },
+    {
+      "key": "username",
+      "type": "text",
+      "label": {
+        "zh-CN": "用户名",
+        "en": "Username"
+      },
+      "storage": "device"
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "zh-CN": "密码",
+        "en": "Password"
+      }
+    }
+  ]
+}
