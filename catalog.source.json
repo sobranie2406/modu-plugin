@@ -270,7 +270,7 @@
     },
     {
       "id": "com.modu.moonplus-webdav",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": {
         "zh-CN": "月读 WebDAV 导入",
         "en": "Moon+ WebDAV import"
@@ -290,22 +290,23 @@
       "status": "reviewed",
       "sourcePath": "packages/moonplus-webdav",
       "package": {
-        "path": "dist/com.modu.moonplus-webdav-1.0.0.moduplugin",
-        "sha256": "6d6b20965209f9de73ed8f1583ed831a18425112b1f72ab64924b60345284cbc"
+        "path": "dist/com.modu.moonplus-webdav-1.0.1.moduplugin",
+        "sha256": "1742518d57ca1a3b9b78ba6abf9a54c7350ebd47f88e44ee1111f73b8160c417"
       },
       "files": {
         "LICENSE": "776fdcb645b929da3ec5184f16f9ef1d50ac2094394a1958cb7fd4d1d9a609a1",
-        "README.md": "e6dd8adb6a55da0500ed5b8fcb8d56150d8997da3a246b4e3da269f65cbe3793",
-        "main.js": "c28553d43331b37854c2dd3ba79ad8ea78bb52512004fbdcfe0f34ba947bb6b8",
-        "manifest.json": "fdc972552a30b80fdcf59d2217fb3cec8f0f4915e0004cdc1ff39ee48d46b478"
+        "README.md": "ace4628ac5e29cc1e017b1fcf13170f7dac23ff488e24af246785df79902b3a1",
+        "main.js": "3e7b36ef93e8a602294c4381c1d5f04f7fed082bf7c67ae48ebd125dec61e45b",
+        "manifest.json": "bfe84ab67988cedb67fd6441501eada56ce71410831adb1116a47c5f6b327847"
       },
       "review": {
         "kind": "agent-technical",
         "reviewer": "Codex",
-        "reviewedAt": "2026-11-29T03:07:24.732027Z",
+        "reviewedAt": "2026-11-30T08:47:03.816891Z",
         "checks": [
           "Native GET and PROPFIND loopback, credential scoping, path containment and response quotas",
-          "Signed manifest, one selected local import, progress and statistics normalization, no remote write route"
+          "Signed manifest, one selected local import, progress and statistics normalization, no remote write route",
+          "Legacy Modu reading statistics are excluded and future sidecars do not block import"
         ]
       }
     }

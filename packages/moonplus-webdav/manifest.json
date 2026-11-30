@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "hostApi": 1,
   "id": "com.modu.moonplus-webdav",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": {
     "zh-CN": "月读 WebDAV 导入",
     "en": "Moon+ WebDAV import"

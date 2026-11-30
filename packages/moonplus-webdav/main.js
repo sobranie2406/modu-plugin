@@ -16,6 +16,7 @@ const validPath = value => typeof value === 'string' && value.length <= 1024 &&
 const maxTextLength = 256 * 1024;
 const maxReadingTimes = 128;
 const maxTimestamp = 253402300799999;
+const clockToleranceMs = 5 * 60 * 1000;
 const basenameKey = path => basename(path).normalize('NFC').toLowerCase();
 
 class ImportError extends Error {}
@@ -109,7 +110,8 @@ function parseProgress(raw) {
   const volume = Number(match[4] ?? 0);
   const offset = match[5] === undefined ? undefined : Number(match[5]);
   const fraction = Number(match[6]) / 100;
-  if (!updatedAtMs || !Number.isSafeInteger(chapterIndex) ||
+  if (!updatedAtMs || updatedAtMs > Date.now() + clockToleranceMs ||
+      !Number.isSafeInteger(chapterIndex) ||
       !Number.isSafeInteger(volume) ||
       (offset !== undefined && !Number.isSafeInteger(offset)) || fraction > 1)
     return undefined;
@@ -119,6 +121,7 @@ function parseProgress(raw) {
 function parseStatistics(raw, path, uniqueBasename) {
   const hourMs = 3600000;
   const hourOf = timestamp => Math.floor(timestamp / hourMs) * hourMs;
+  const latest = Date.now() + clockToleranceMs;
   const devices = new Map();
   for (const row of readArray(raw)) {
     const filename = row?.filename;
@@ -129,10 +132,13 @@ function parseStatistics(raw, path, uniqueBasename) {
       continue;
     const rollup = Number(row.event_count) > 0;
     const updatedAtMs = rollup ? Math.max(startedAtMs, timestamp(row.last_time)) : startedAtMs;
+    if (updatedAtMs > latest) continue;
     // A rollup spanning UTC hours cannot be safely allocated to the same
     // buckets as its original page events.
     if (rollup && hourOf(startedAtMs) !== hourOf(updatedAtMs)) continue;
     const device = clean(row.device_id, 120);
+    // Older Modu builds exported their own statistics under this device prefix.
+    if (device.startsWith('modu-')) continue;
     const events = devices.get(device) ?? new Map();
     const duplicate = events.get(startedAtMs);
     // Legacy and per-device layouts can both include the same event.

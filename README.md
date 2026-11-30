@@ -46,7 +46,7 @@
 - [网页稍后阅读 1.1.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.web-clipper-1.1.1.moduplugin)
 - [示例提示词包 1.1.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.example.prompt-pack-1.1.1.moduplugin)
 - [KOSync 阅读进度 1.2.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.kosync-1.2.0.moduplugin)
-- [月读 WebDAV 导入 1.0.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.moonplus-webdav-1.0.0.moduplugin)
+- [月读 WebDAV 导入 1.0.1](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.moonplus-webdav-1.0.1.moduplugin)
 - [SHA-256 校验](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/SHA256SUMS)
 
 GitHub 访问不畅时，可从 [Gitee 文件目录](https://gitee.com/sobranie2406/modu-plugin/tree/main/dist) 下载同名插件包；[签名清单镜像](https://gitee.com/sobranie2406/modu-plugin/raw/main/catalog.json) 与 GitHub 保持一致。

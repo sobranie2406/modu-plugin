@@ -141,6 +141,37 @@ test('supports old timestamps and keeps malformed sidecars out of the import', a
   assert.deepEqual(f.imports[0].progress, {updatedAtMs: 1700000200000, chapterIndex: 4, volume: 0, fraction: .78});
 });
 
+test('statistics exported by Modu do not re-enter the local reading history', async () => {
+  const f = fixture({stats: JSON.stringify([
+    event, {...event, device_id: 'modu-example', start_time: event.start_time + 60},
+  ])});
+  await f.run();
+  assert.deepEqual(f.imports[0].readingTimes, [
+    {startedAtMs: hour * 1000, seconds: 60, updatedAtMs: event.start_time * 1000},
+  ]);
+});
+
+test('future position and statistics cannot block a book import', async t => {
+  const now = Date.UTC(2026, 10, 30, 8, 15);
+  t.mock.method(Date, 'now', () => now);
+  const withinTolerance = now + 60000;
+  const farFuture = now + 1200000;
+  const f = fixture({
+    progress: farFuture + '*4:78%',
+    stats: JSON.stringify([
+      {...event, start_time: withinTolerance},
+      {...event, start_time: farFuture},
+      {...event, start_time: now, last_time: farFuture, event_count: 2},
+    ]),
+  });
+  assert.match((await f.run()).text, /已导入书籍.*\n.*部分月读记录/);
+  assert.ok(!('progress' in f.imports[0]));
+  assert.deepEqual(f.imports[0].readingTimes, [
+    {startedAtMs: Math.floor(withinTolerance / 3600000) * 3600000,
+      seconds: 60, updatedAtMs: withinTolerance},
+  ]);
+});
+
 test('page events and their later hourly rollup import to the same record', async () => {
   const raw = [event, {...event, start_time: event.start_time + 60}];
   const rollup = {...event, start_time: hour, duration: 120, event_count: 2, last_time: raw[1].start_time};
