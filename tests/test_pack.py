@@ -19,7 +19,7 @@ class PackageTest(unittest.TestCase):
     def test_repeatable_packages_include_license_and_entries(self):
         sources = sorted((ROOT / "packages").iterdir())
         self.assertEqual({path.name for path in sources}, {
-            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper", "kosync", "moonplus-webdav"
+            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper"
         })
         for source in sources:
             first = PACK.package_bytes(source)
@@ -42,12 +42,11 @@ class PackageTest(unittest.TestCase):
 
     def test_catalog_covers_reviewed_packages_and_preserves_existing_bytes(self):
         packages = dict(PACK.reviewed_packages(ROOT))
-        self.assertEqual(len(packages), 7)
+        self.assertEqual(len(packages), 5)
         self.assertEqual(set(packages), {
             "com.modu.private-books-1.2.0.moduplugin", "com.modu.text-tools-1.0.1.moduplugin",
             "com.modu.dictionary-transform-1.0.1.moduplugin", "com.modu.web-clipper-1.1.1.moduplugin",
             "com.example.prompt-pack-1.1.1.moduplugin",
-            "com.modu.kosync-1.2.0.moduplugin", "com.modu.moonplus-webdav-1.0.1.moduplugin",
         })
         for name, data in packages.items():
             self.assertEqual(data, (ROOT / "dist" / name).read_bytes())
@@ -55,8 +54,6 @@ class PackageTest(unittest.TestCase):
                          "ce459c352a302b3dc1b7e5b3fade872c5dec3ef53a533747674bb4b038b0eba4")
         self.assertEqual(hashlib.sha256((ROOT / "dist" / "com.modu.web-clipper-1.0.0.moduplugin").read_bytes()).hexdigest(),
                          "4cf337b9f425b58bfc375fa43b64f86c5b2298d316a00e371e0866bb69e300f9")
-        self.assertEqual(hashlib.sha256((ROOT / "dist" / "com.modu.moonplus-webdav-1.0.0.moduplugin").read_bytes()).hexdigest(),
-                         "6d6b20965209f9de73ed8f1583ed831a18425112b1f72ab64924b60345284cbc")
         with zipfile.ZipFile(ROOT / "dist/com.example.prompt-pack-1.1.0.moduplugin") as archive:
             original = {
                 "manifest.json": "405941bfa8f15fef6a5fa7b6d6628da357733f84faa919c6676699bdcc730fbe",
