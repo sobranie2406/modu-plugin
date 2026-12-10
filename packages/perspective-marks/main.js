@@ -1,7 +1,5 @@
-// Ask for anything this package declares but the device has not granted yet.
-// Grants start denied, so without this the first run always fails with a bare
-// "could not run" and the reader has to find the permission page themselves.
-async function ensurePermissions(capabilities, reason) {
+// Only a manual action can ask the reader to grant missing permissions.
+async function ensurePermissions(capabilities, reason, automatic) {
   var status = await modu.permissions.status();
   var granted = (status && status.granted) || [];
   var missing = [];
@@ -9,15 +7,17 @@ async function ensurePermissions(capabilities, reason) {
     if (granted.indexOf(capabilities[i]) < 0) missing.push(capabilities[i]);
   }
   if (missing.length === 0) return true;
+  if (automatic) return false;
   var answer = await modu.permissions.request({
     capabilities: missing,
     reason: reason
   });
-  return !!answer && Array.isArray(answer.granted) && answer.granted.length > 0;
+  return !!answer && Array.isArray(answer.granted) &&
+      missing.every(function (capability) { return answer.granted.indexOf(capability) >= 0; });
 }
 
 // 视角提示：读出当前章节，找出视角分隔行，把章节切成若干区间交给宿主渲染。
-// 宿主按字符偏移查表，所以翻页、改字号、横竖排都不会让标签错位。
+// 宿主按字符偏移在横排阅读页眉显示标签。
 //
 // 只做纯文本识别，不调用模型：分隔符是排版约定，正则就够。
 
@@ -33,7 +33,7 @@ function looksLikeNameOnly(text) {
     var ch = text.charAt(i);
     if (ch === "\u25c6" || ch === "\u25c7") markers++;
   }
-  return markers === 1;
+  return markers === 1 && !PUNCTUATION.test(text);
 }
 
 function cleanName(raw) {
@@ -42,7 +42,7 @@ function cleanName(raw) {
   if (!name) return "";
   if (PUNCTUATION.test(name)) return "";
   if (name.length > 24) return "";
-  return name;
+  return name.replace(/[\x00-\x1f\x7f]/g, "").trim();
 }
 
 async function readChapter(from) {
@@ -77,16 +77,7 @@ function badge(from, to, name, prefix) {
   };
 }
 
-function rule(at, name, prefix) {
-  return {
-    from: at,
-    to: at,
-    kind: "rule",
-    label: { "zh-CN": prefix + name, en: name }
-  };
-}
-
-function buildMarks(cuts, textEnd, prefix, showRule, windowStart) {
+function buildMarks(cuts, textEnd, prefix, windowStart) {
   var marks = [];
   // 只有从章节开头读起时才知道第一处分隔符之前是谁的视角；
   // 窗口从中间开始时，给开头编一个名字是错的。
@@ -97,22 +88,22 @@ function buildMarks(cuts, textEnd, prefix, showRule, windowStart) {
     var from = cuts[i].at;
     var to = i + 1 < cuts.length ? cuts[i + 1].at : textEnd;
     marks.push(badge(from, to, cuts[i].name, prefix));
-    if (showRule && i > 0) marks.push(rule(from, cuts[i].name, prefix));
   }
   return marks;
 }
 
+var auto = input.actionId === "auto-perspective";
 var allowed = await ensurePermissions(
     ["book:content", "reader:marks", "reading:position-read"],
-    "视角提示需要读取本章正文，并在阅读界面显示标注。");
+    "视角提示需要读取本章正文，并在阅读界面显示标注。", auto);
 if (!allowed) {
-  return { title: "视角提示", text: "需要读取正文与显示标注的权限。" };
+  return auto ? { title: "", text: "" } :
+      { title: "视角提示", text: "需要读取正文与显示标注的权限。" };
 }
 
 var settings = input.settings || {};
 var prefix = typeof settings.prefix === "string" ? settings.prefix : "视角 · ";
-var showRule = settings.show_rule !== false;
-var auto = input.actionId === "auto-perspective";
+prefix = Array.from(prefix.replace(/[\x00-\x1f\x7f]/g, " ")).slice(0, 36).join("");
 
 var pattern;
 try {
@@ -149,7 +140,14 @@ try {
 
 var text = typeof segments.text === "string" ? segments.text : "";
 var base = typeof segments.offsetBase === "number" ? segments.offsetBase : 0;
-if (!text) return { title: "视角提示", text: "本章没有可分析的正文字。" };
+var origin = base;
+if (typeof segments.href !== "string" || !segments.href) {
+  return auto ? { title: "", text: "" } :
+      { title: "视角提示", text: "当前章节没有可用的定位信息。" };
+}
+if (typeof segments.characterOffset === "number") {
+  here = base + segments.characterOffset;
+}
 
 var cuts = collectCuts(text, pattern, base);
 var windowEnd = base + text.length;
@@ -168,20 +166,27 @@ while (here !== null && base > 0 && backfill < 3 &&
   }
   var olderText = typeof older.text === "string" ? older.text : "";
   var olderBase = typeof older.offsetBase === "number" ? older.offsetBase : 0;
-  if (!olderText || olderBase >= base) break;
-  cuts = collectCuts(olderText, pattern, olderBase).concat(cuts);
+  if (!olderText || olderBase >= base || older.href !== segments.href) break;
+  var preceding = collectCuts(olderText, pattern, olderBase).filter(function (cut) {
+    return cut.at < base && cut.at <= here;
+  }).pop();
   base = olderBase;
+  if (preceding) {
+    cuts.unshift(preceding);
+    break;
+  }
   if (olderBase === 0) break;
 }
 
 if (cuts.length === 0) {
+  await modu.reader.publishMarks({ href: segments.href, revision: "empty", marks: [] });
   return {
     title: "视角提示",
     text: auto ? "" : "本章没有找到视角分隔符。可以在插件设置里调整正则。"
   };
 }
 
-var marks = buildMarks(cuts, windowEnd, prefix, showRule, base);
+var marks = buildMarks(cuts, windowEnd, prefix, origin);
 // 与章节文本长度绑定，而不是阅读位置：位置每次翻页都变，
 // 用位置当修订号会让标注表被反复丢弃。
 var revision = "seg-" + segments.href.length + "-" + windowEnd;
@@ -208,7 +213,8 @@ var names = [];
 for (var n = 0; n < cuts.length && n < 6; n++) {
   if (names.indexOf(cuts[n].name) < 0) names.push(cuts[n].name);
 }
-var summary = "本章共 " + cuts.length + " 处视角切换。";
+var summary = (origin > 0 || segments.truncated ? "本次读取范围内" : "本章") +
+    "找到 " + cuts.length + " 处视角切换。";
 if (names.length) summary += "\n出现：" + names.join("、");
 return {
   title: "视角提示 · 本章",

@@ -69,7 +69,7 @@
         "zh-CN": "匹配视角分隔行，同时支持「◆ 名字 ◆」和「名字◆小标题」两种写法。捕获组用于取名字。",
         "en": "Matches a perspective divider, in both the \"◆ Name ◆\" and \"Name◆Subtitle\" forms. Capture groups supply the name."
       },
-      "defaultValue": "^(?:\\s*(?:◆|◇)\\s*(.{1,24}?)\\s*(?:◆|◇)\\s*|\\s*(.{1,24}?)\\s*(?:◆|◇)\\s*(.{1,24}?)\\s*)$"
+      "defaultValue": "^(?:[ \\t\\u3000]*[◆◇][ \\t\\u3000]*(.{1,24}?)[ \\t\\u3000]*[◆◇][ \\t\\u3000]*|[ \\t\\u3000]*(.{1,24}?)[ \\t\\u3000]*[◆◇][ \\t\\u3000]*(.{1,24}?)[ \\t\\u3000]*)$"
     },
     {
       "key": "prefix",
@@ -81,19 +81,10 @@
       "defaultValue": "视角 · "
     },
     {
-      "key": "show_rule",
-      "type": "toggle",
-      "label": {
-        "zh-CN": "在切换处画一条细线",
-        "en": "Draw a rule at each change"
-      },
-      "defaultValue": true
-    },
-    {
       "key": "auto_mark",
       "type": "toggle",
       "label": {
-        "zh-CN": "翻页时自动标注",
+        "zh-CN": "切章时自动标注",
         "en": "Mark automatically on chapter change"
       },
       "description": {
