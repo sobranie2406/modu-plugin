@@ -19,7 +19,8 @@ class PackageTest(unittest.TestCase):
     def test_repeatable_packages_include_license_and_entries(self):
         sources = sorted((ROOT / "packages").iterdir())
         self.assertEqual({path.name for path in sources}, {
-            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper"
+            "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper",
+            "perspective-marks",
         })
         for source in sources:
             first = PACK.package_bytes(source)

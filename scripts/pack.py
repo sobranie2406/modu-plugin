@@ -81,8 +81,11 @@ def package_bytes(source: Path) -> tuple[str, bytes]:
                 if (gate.get("type") != "toggle" or gate.get("defaultValue") is not False or gate.get("storage") != "device"
                         or not {"script:run", "ui:reader-action"}.issubset(capabilities)):
                     raise ValueError("Reader-open actions require an opt-in device toggle and reader capability")
+            reader_auto = action.get("surface") == "reader"
             if "enabledSetting" in action:
-                if not (reader_open or book_import) or not isinstance(action["enabledSetting"], str) or setting_types.get(action["enabledSetting"]) != "toggle":
+                # A reader action may opt into running on every chapter change;
+                # like the opening hook it needs its own declared toggle.
+                if not (reader_open or book_import or reader_auto) or not isinstance(action["enabledSetting"], str) or setting_types.get(action["enabledSetting"]) != "toggle":
                     raise ValueError("Import policy requires a declared toggle")
             entry = action["entry"]
             limit = (512 if article else 128) * 1024
