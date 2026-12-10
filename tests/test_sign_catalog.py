@@ -63,22 +63,30 @@ class CatalogSignatureTest(unittest.TestCase):
         subprocess.run([SIGN.OPENSSL, "pkeyutl", "-verify", "-rawin", "-pubin", "-keyform", "DER",
                         "-inkey", str(public), "-in", str(payload), "-sigfile", str(signature)],
                        check=True, capture_output=True)
-        self.assertEqual(json.loads((self.root / "catalog.json").read_bytes()), envelope)
+        self.assertEqual(json.loads((self.root / SIGN.CATALOG_FILENAME).read_bytes()), envelope)
+
+    def test_legacy_catalog_is_preserved_even_with_an_explicit_output(self):
+        legacy = self.root / "catalog.json"
+        legacy.write_bytes(b"historical signed envelope")
+        self.sign()
+        with self.assertRaisesRegex(ValueError, "legacy catalog is frozen"):
+            SIGN.sign_catalog(self.key, root=self.root, output=legacy)
+        self.assertEqual(legacy.read_bytes(), b"historical signed envelope")
 
     def test_changed_source_is_not_automatically_reviewed_or_signed(self):
         self.sign()
-        original = (self.root / "catalog.json").read_bytes()
+        original = (self.root / SIGN.CATALOG_FILENAME).read_bytes()
         script = self.root / "packages/text-tools/main.js"
         script.write_bytes(script.read_bytes() + b"\n// unreviewed edit\n")
         with self.assertRaises(ValueError):
             self.sign()
-        self.assertEqual((self.root / "catalog.json").read_bytes(), original)
+        self.assertEqual((self.root / SIGN.CATALOG_FILENAME).read_bytes(), original)
 
     def test_extra_source_file_is_not_silently_added_to_review_inventory(self):
         (self.root / "packages/text-tools/extra.js").write_text("unknown")
         with self.assertRaises(ValueError):
             self.sign()
-        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertFalse((self.root / SIGN.CATALOG_FILENAME).exists())
 
     def test_changed_dist_package_is_rejected(self):
         package = self.root / "dist/com.modu.text-tools-1.0.1.moduplugin"
@@ -90,7 +98,7 @@ class CatalogSignatureTest(unittest.TestCase):
         self.change_catalog(lambda value: value["plugins"][0].update(status="submitted"))
         with self.assertRaises(ValueError):
             self.sign()
-        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertFalse((self.root / SIGN.CATALOG_FILENAME).exists())
 
     def test_review_record_is_required(self):
         self.change_catalog(lambda value: value["plugins"][0].pop("review"))
@@ -101,7 +109,7 @@ class CatalogSignatureTest(unittest.TestCase):
         self.change_catalog(lambda value: value.update(repository="https://example.com/unreviewed"))
         with self.assertRaises(ValueError):
             self.sign()
-        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertFalse((self.root / SIGN.CATALOG_FILENAME).exists())
 
     def test_duplicate_source_fields_are_rejected(self):
         (self.root / "catalog.source.json").write_text('{"schemaVersion":1,"schemaVersion":1,"plugins":[]}')
@@ -112,7 +120,7 @@ class CatalogSignatureTest(unittest.TestCase):
         with mock.patch.object(SIGN, "PUBLIC_KEY_BASE64", base64.b64encode(bytes(32)).decode()):
             with self.assertRaises(ValueError):
                 self.sign()
-        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertFalse((self.root / SIGN.CATALOG_FILENAME).exists())
 
     def test_signer_never_generates_a_missing_key_or_accepts_a_repository_key(self):
         missing = self.temporary / "missing.pem"

@@ -43,11 +43,11 @@ class PackageTest(unittest.TestCase):
 
     def test_catalog_covers_reviewed_packages_and_preserves_existing_bytes(self):
         packages = dict(PACK.reviewed_packages(ROOT))
-        self.assertEqual(len(packages), 5)
+        self.assertEqual(len(packages), 6)
         self.assertEqual(set(packages), {
             "com.modu.private-books-1.2.0.moduplugin", "com.modu.text-tools-1.0.1.moduplugin",
             "com.modu.dictionary-transform-1.0.1.moduplugin", "com.modu.web-clipper-1.1.1.moduplugin",
-            "com.example.prompt-pack-1.1.1.moduplugin",
+            "com.example.prompt-pack-1.1.1.moduplugin", "com.modu.perspective-marks-1.0.0.moduplugin",
         })
         for name, data in packages.items():
             self.assertEqual(data, (ROOT / "dist" / name).read_bytes())

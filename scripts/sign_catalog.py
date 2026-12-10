@@ -15,8 +15,9 @@ from pack import reviewed_packages
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/sobranie2406/modu-plugin"
-KEY_ID = "modu-plugins-2026-01"
-PUBLIC_KEY_BASE64 = "t8p8Y8jV/yr7BDJCUeqpSdrRmRDec/spYO8V8FktTWM="
+KEY_ID = "modu-plugins-2026-02"
+CATALOG_FILENAME = "catalog-v2.json"
+PUBLIC_KEY_BASE64 = "SL36yr0EZhUOe4yfFpAcaym2xcvF5SpdFdsR/aNBS+Q="
 SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
 MAX_PAYLOAD_BYTES = 192 * 1024
 MAX_ENVELOPE_BYTES = 256 * 1024
@@ -76,7 +77,9 @@ def reviewed_payload(root: Path) -> bytes:
 
 def sign_catalog(private_key: Path, *, root: Path = ROOT, output: Path | None = None,
                  openssl: str = OPENSSL) -> dict:
-    output = output or root / "catalog.json"
+    output = output or root / CATALOG_FILENAME
+    if output.resolve() == (root / "catalog.json").resolve():
+        raise ValueError("The legacy catalog is frozen")
     if (private_key.is_symlink() or not private_key.is_file() or
             private_key.resolve().is_relative_to(root.resolve()) or
             private_key.resolve() in (output.resolve(), (root / "catalog.source.json").resolve())):
