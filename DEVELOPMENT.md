@@ -38,9 +38,20 @@
 
 `manifest.json` 放在包的根目录；有默读源码时可用 `dart run scripts/dev/pack_plugin.dart <插件目录> [输出目录]` 打包。书籍操作和笔记保存到真实书架、阅读入口测试。
 
-本轮调试支持 `scriptAction` 和 `bookAction`。`aiSkill`、`selectionAction` 等写入正式配置的贡献暂不在调试会话加载，混合包会明确拒绝；可先用清单和打包测试校验，再提交审核。
+本轮调试支持 `scriptAction`、`bookAction` 和声明式 `ai:tokenizer`。`aiSkill`、`selectionAction` 等写入正式配置的贡献暂不在调试会话加载，混合包会明确拒绝；可先用清单和打包测试校验，再提交审核。
 
 调试包、配置、信任和日志只属于本机会话，不参与同步或备份。关闭或重启后不继续运行；正式插件的同名 ID 不能被调试包覆盖。调试使用与正式脚本相同的权限和执行限制。
+
+声明式 Tokenizer 使用 `ai:tokenizer` 能力与贡献类型，`tokenizers` 中声明 `name`、`models`（支持 `*` 通配）、`vocab`（包内已存在的 `.tiktoken` 文件相对路径）与 `encoding`。词表随插件包分发，由宿主内置 BPE 引擎读取，不执行插件脚本。
+
+| 打包限制 | 普通插件 | 含已声明词表的插件 |
+| --- | --- | --- |
+| 普通文件（含未声明的词表） | 1 MiB | 1 MiB |
+| 已声明的 `.tiktoken` 词表 | — | 每个 16 MiB |
+| 解压总量（含自动补入的 `LICENSE`） | 20 MiB | 64 MiB |
+| 最终 ZIP 包 | 5 MiB | 32 MiB |
+
+两类插件的 `manifest.json` 均不得超过 64 KiB。仅声明能力或添加同名后缀不会提高限额。
 
 ## 提交审核
 

@@ -20,7 +20,7 @@ class PackageTest(unittest.TestCase):
         sources = sorted((ROOT / "packages").iterdir())
         self.assertEqual({path.name for path in sources}, {
             "private-books", "text-tools", "prompt-pack", "dictionary-transform", "web-clipper",
-            "perspective-marks", "reading-quiz",
+            "perspective-marks", "reading-quiz", "deepseek-tokenizer",
         })
         for source in sources:
             first = PACK.package_bytes(source)
