@@ -19,6 +19,7 @@
 | --- | --- | --- | --- |
 | 私密书籍 | 管理私密书籍，设置显示、导入和隐藏规则 | 脚本执行、私密管理与策略、书籍菜单、本机设置 | 1.3.10+ |
 | 随读测验 | 按书设置 EPUB 测验提醒、选段出题和复习错题 | 脚本执行、阅读与划词动作、正文、AI、对话框、插件存储、分享 | 1.3.16+ |
+| DeepSeek V4.1 词表 | 在本机估算 DeepSeek 模型的 Token 用量和费用 | 分词词表（`ai:tokenizer`） | 1.3.19+ |
 | 视角提示 | 在横排 EPUB 页眉显示当前段落的叙述视角 | 阅读动作、章节内容、阅读位置和标注 | 1.3.15+ |
 | 文字整理 | 整理所选文字的空格和换行 | 脚本执行、划词动作 | 1.3.10+ |
 | 查词预处理 | 原词未命中时尝试英语词形、法语前缀和正则规则 | 脚本执行、查词变体 | 1.3.10+ |
@@ -40,6 +41,7 @@
 
 ## 下载
 
+- [DeepSeek V4.1 词表 1.0.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.tokenizer-deepseek-1.0.0.moduplugin) · [使用说明与词表来源](packages/deepseek-tokenizer/README.md)
 - [随读测验 1.0.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.reading-quiz-1.0.0.moduplugin) · [使用与数据说明](packages/reading-quiz/README.md)
 - [视角提示 1.0.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.perspective-marks-1.0.0.moduplugin)
 - [私密书籍 1.2.0](https://raw.githubusercontent.com/sobranie2406/modu-plugin/main/dist/com.modu.private-books-1.2.0.moduplugin)
@@ -53,6 +55,7 @@ GitHub 访问不畅时，可从 [Gitee 文件目录](https://gitee.com/sobranie2
 
 ## 使用
 
+- **DeepSeek V4.1 词表**　启用后，在「AI 设置 → 费用控制 → 估算来源」选择「自动匹配」或「DeepSeek V4.1」。适用于模型名以 `deepseek-` 开头的模型。词表仅用于本地估算，实际费用以服务商账单为准。
 - **私密书籍**：启用后，长按书籍选择「隐藏」；在插件详情查看、加入、移出或锁定书籍，并设置显示范围、导入规则和隐藏后锁定。设置和私密资料仅保存在本机。
 - **示例提示词包**：启用摘要、追问与划词解释，在插件设置中调整语气、字数和原文引用，运行时使用当前设置。
 - **查词预处理**：启用后自动参与查词，保留原词命中的结果；在插件设置中调整英语、法语和自定义正则规则。参见[规则示例](packages/dictionary-transform/README.md)。感谢 [@zhuhui-in](https://github.com/zhuhui-in) 提出的 [#83](https://github.com/sobranie2406/modureader/issues/83)。

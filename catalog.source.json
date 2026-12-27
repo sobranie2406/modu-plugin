@@ -310,6 +310,45 @@
           "Matched the script and manifest to the tested 1.3.16 source and reviewed the package file inventory"
         ]
       }
+    },
+    {
+      "id": "com.modu.tokenizer-deepseek",
+      "version": "1.0.0",
+      "name": {
+        "en": "DeepSeek V4.1 tokenizer",
+        "zh-CN": "DeepSeek V4.1 词表"
+      },
+      "description": {
+        "en": "Uses DeepSeek's official V4.1 tokenizer to make token and cost estimates for deepseek-* models more accurate.",
+        "zh-CN": "使用 DeepSeek 官方 V4.1 tokenizer 词表，让 deepseek-* 模型的 token 与花费估算更准确。"
+      },
+      "minAppVersion": "1.3.19",
+      "hostApi": 1,
+      "capabilities": [
+        "ai:tokenizer"
+      ],
+      "status": "reviewed",
+      "sourcePath": "packages/deepseek-tokenizer",
+      "package": {
+        "path": "dist/com.modu.tokenizer-deepseek-1.0.0.moduplugin",
+        "sha256": "0debbb7922c69a939e1555389b05ac359e9ccce4f840753dbe94d68074075b79"
+      },
+      "files": {
+        "LICENSE": "1c8f573e830ca9b3ebfeb7ace1823146e22b66f99ee223840e7637c9e745e1c7",
+        "README.md": "bc94f5680b223e02e454f6240e8e741ec64c32305fd9fc59e6e9ae49932458d1",
+        "assets/deepseek-v4.1.tiktoken": "54a75564c4f651eacebacef63a1101d5cb505fa0398b709b0ab929f11e713e49",
+        "manifest.json": "0d3022f76b8386a530d9867005dc0399e92e4e6bc29f8d95ddc8b52854a1aa37"
+      },
+      "review": {
+        "kind": "agent-technical",
+        "reviewer": "Codex",
+        "reviewedAt": "2026-12-27T07:35:02.971149Z",
+        "checks": [
+          "Verified the MIT notice and all 127,997 byte tokens and BPE merge ranks against DeepSeek V4.1 tokenizer.json (SHA-256 81f64d1248a68ce3663e07ab3ee48b851e5df0e32d27cb98e4c9a268151e8d99)",
+          "Checked the ai:tokenizer-only manifest, deepseek-* model scope, local vocabulary path and absence of executable scripts",
+          "Verified reproducible package bytes, per-file hashes and host size limits. All 35 Python and 56 Node.js tests passed on the merged source."
+        ]
+      }
     }
   ]
 }

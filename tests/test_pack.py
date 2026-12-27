@@ -43,8 +43,9 @@ class PackageTest(unittest.TestCase):
 
     def test_catalog_covers_reviewed_packages_and_preserves_existing_bytes(self):
         packages = dict(PACK.reviewed_packages(ROOT))
-        self.assertEqual(len(packages), 7)
+        self.assertEqual(len(packages), 8)
         self.assertEqual(set(packages), {
+            "com.modu.tokenizer-deepseek-1.0.0.moduplugin",
             "com.modu.reading-quiz-1.0.0.moduplugin",
             "com.modu.private-books-1.2.0.moduplugin", "com.modu.text-tools-1.0.1.moduplugin",
             "com.modu.dictionary-transform-1.0.1.moduplugin", "com.modu.web-clipper-1.1.1.moduplugin",
